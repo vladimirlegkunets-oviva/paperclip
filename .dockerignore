@@ -62,3 +62,7 @@ tools/experimental
 !packages/paperclip-runner/test/fixtures/copilot-profile-v*-identity.json
 
 !packages/paperclip-runner/test-fixtures/pi-acp/profile-v34-identity.json
+
+# Never ship private keys into the image
+.keys
+.keys/
