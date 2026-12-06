@@ -470,6 +470,45 @@ describe("prepareOpenCodeRuntimeConfig", () => {
     await prepared.cleanup();
   });
 
+  it("wires a Qwen (DashScope) custom provider with env-expanded key and registered model", async () => {
+    const configHome = await makeConfigHome({ permission: { read: "allow" } });
+    const providers = {
+      dashscope: {
+        npm: "@ai-sdk/openai-compatible",
+        name: "DashScope (Qwen)",
+        options: {
+          baseURL: "https://dashscope.aliyuncs.com/compatible-mode/v1",
+          apiKey: "{env:DASHSCOPE_API_KEY}",
+        },
+        models: { "qwen3-coder-plus": { name: "Qwen3 Coder Plus" } },
+      },
+    };
+    const prepared = await prepareOpenCodeRuntimeConfig({
+      env: {
+        XDG_CONFIG_HOME: configHome,
+        PAPERCLIP_OPENCODE_PROVIDERS: JSON.stringify(providers),
+        DASHSCOPE_API_KEY: "sk-qwen-fixture",
+      },
+      config: { model: "dashscope/qwen3-coder-plus" },
+    });
+    cleanupPaths.add(prepared.env.XDG_CONFIG_HOME);
+    const runtimeConfig = JSON.parse(
+      await fs.readFile(path.join(prepared.env.XDG_CONFIG_HOME, "opencode", "opencode.json"), "utf8"),
+    ) as { provider?: Record<string, { options?: { baseURL?: string; apiKey?: string }; models?: Record<string, unknown> }> };
+    const dashscope = runtimeConfig.provider?.dashscope;
+    expect(dashscope?.options).toMatchObject({
+      baseURL: "https://dashscope.aliyuncs.com/compatible-mode/v1",
+      apiKey: "sk-qwen-fixture",
+    });
+    // The configured model is served by the custom provider; it must not be
+    // rewritten or dropped, and the provider definition survives attribution.
+    expect(dashscope?.models).toHaveProperty("qwen3-coder-plus");
+    expect(
+      prepared.notes.some((note) => note.includes("dashscope")),
+    ).toBe(true);
+    await prepared.cleanup();
+  });
+
   it("preserves permission settings while attributing OpenRouter when skip-permissions is off", async () => {
     const configHome = await makeConfigHome();
     const prepared = await prepareOpenCodeRuntimeConfig({

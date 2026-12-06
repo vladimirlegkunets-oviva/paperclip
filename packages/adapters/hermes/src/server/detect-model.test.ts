@@ -90,6 +90,26 @@ test("resolveProvider still infers from the requested model when Hermes config i
   });
 });
 
+test("resolveProvider infers the auto provider for Qwen models so Hermes can route them itself", () => {
+  expect(resolveProvider({
+    explicitProvider: undefined,
+    model: "qwen3-coder-plus",
+  })).toEqual({
+    provider: "auto",
+    resolvedFrom: "modelInference",
+  });
+});
+
+test("resolveProvider keeps an explicit provider for a Qwen model over inference", () => {
+  expect(resolveProvider({
+    explicitProvider: "openrouter",
+    model: "qwen3-max",
+  })).toEqual({
+    provider: "openrouter",
+    resolvedFrom: "adapterConfig",
+  });
+});
+
 async function withHermesHomeConfig(
   configLines: string[],
   fn: () => Promise<void>,

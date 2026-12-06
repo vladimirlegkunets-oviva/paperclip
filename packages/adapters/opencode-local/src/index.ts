@@ -124,4 +124,39 @@ Notes:
 - When \`dangerouslySkipPermissions\` is enabled, Paperclip injects a temporary \
   runtime config with \`permission=allow\` so headless runs do \
   not stall on approval prompts.
+
+Custom providers (Qwen Code / DashScope recipe):
+- Use when the model is served by an OpenAI-compatible endpoint that OpenCode \
+  does not carry in its catalog, such as Alibaba Cloud DashScope \
+  (https://dashscope.aliyuncs.com/compatible-mode/v1).
+- Set the environment variable \
+  \`PAPERCLIP_OPENCODE_PROVIDERS\` to a JSON object in OpenCode's \`provider\` \
+  shape. The adapter merges it into the isolated runtime config, expands \
+  \`{env:VAR}\` placeholders server-side, and registers the configured \
+  \`model\` on its provider's models map. Example:
+
+  \`\`\`json
+  {
+    "dashscope": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "DashScope (Qwen)",
+      "options": {
+        "baseURL": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+        "apiKey": "{env:DASHSCOPE_API_KEY}"
+      },
+      "models": {
+        "qwen3-coder-plus": { "name": "Qwen3 Coder Plus" },
+        "qwen3-max": { "name": "Qwen3 Max" }
+      }
+    }
+  }
+  \`\`\`
+
+- Set \`adapterConfig.model\` to \`dashscope/qwen3-coder-plus\` (provider/model).
+- The \`opencode models\` availability probe is best-effort: a gateway-routed \
+  model that never appears in the catalog does not fail the run. Set \
+  \`OPENCODE_ALLOW_ALL_MODELS=true\` to skip the probe entirely.
+- The API key is injected through the environment (never the prompt); the \
+  adapter bakes the resolved value into the isolated runtime config and \
+  redacts it from logs.
 `;
